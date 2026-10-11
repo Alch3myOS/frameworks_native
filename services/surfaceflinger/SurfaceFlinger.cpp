@@ -2758,6 +2758,7 @@ void SurfaceFlinger::updateLayerHistory(nsecs_t now) {
                 .frameRateSelectionPriority = snapshot->frameRateSelectionPriority,
                 .isSmallDirty = snapshot->isSmallDirty,
                 .isFrontBuffered = snapshot->isFrontBuffered(),
+                .windowType = snapshot->inputInfo.layoutParamsType,
                 .refreshRateSelector =
                         mScheduler->selectorPtrForLayerStack(snapshot->outputFilter.layerStack),
         };
