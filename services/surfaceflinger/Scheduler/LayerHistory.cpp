@@ -355,7 +355,7 @@ void LayerHistory::partitionLayers(nsecs_t now) {
                 info->resetLayerVote();
             }
 
-            if (layerUnsafe->getWindowType() == gui::WindowInfo::Type::STATUS_BAR) {
+            if (info->getWindowType() == gui::WindowInfo::Type::STATUS_BAR) {
                 info->setLayerVote({LayerVoteType::NoVote, Fps()});
             }
 

@@ -445,6 +445,10 @@ bool LayerInfo::isFrontBuffered() const {
     return mLayerProps->isFrontBuffered;
 }
 
+gui::WindowInfo::Type LayerInfo::getWindowType() const {
+    return mLayerProps->windowType;
+}
+
 FloatRect LayerInfo::getBounds() const {
     return mLayerProps->bounds;
 }

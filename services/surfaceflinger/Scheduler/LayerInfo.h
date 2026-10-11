@@ -22,6 +22,7 @@
 #include <string>
 #include <unordered_map>
 
+#include <gui/WindowInfo.h>
 #include <ui/LayerStack.h>
 #include <ui/Transform.h>
 #include <utils/Timers.h>
@@ -213,6 +214,7 @@ public:
     bool isVisible() const;
     int32_t getFrameRateSelectionPriority() const;
     bool isFrontBuffered() const;
+    gui::WindowInfo::Type getWindowType() const;
     FloatRect getBounds() const;
     ui::Transform getTransform() const;
     RefreshRateSelector* getRefreshRateSelector() const;
@@ -381,6 +383,7 @@ struct LayerProps {
     int32_t frameRateSelectionPriority = -1;
     bool isSmallDirty = false;
     bool isFrontBuffered = false;
+    gui::WindowInfo::Type windowType = gui::WindowInfo::Type::UNKNOWN;
     RefreshRateSelector* refreshRateSelector = nullptr;
 };
 
