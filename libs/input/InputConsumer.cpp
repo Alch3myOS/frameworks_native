@@ -431,11 +431,7 @@ status_t InputConsumer::consumeBatch(InputEventFactoryInterface* factory, nsecs_
         Batch& batch = mBatches[i];
         if (frameTime < 0) {
             result = consumeSamples(factory, batch, batch.samples.size(), outSeq, outEvent);
-            if (!mBatches.empty()) {  // Add safety check before erasing
-                mBatches.erase(mBatches.begin() + i);
-            } else {
-                ALOGW("Attempted to erase from empty batch vector in consumeBatch");
-            }
+            mBatches.erase(mBatches.begin() + i);
             return result;
         }
 
@@ -451,11 +447,7 @@ status_t InputConsumer::consumeBatch(InputEventFactoryInterface* factory, nsecs_
         result = consumeSamples(factory, batch, split + 1, outSeq, outEvent);
         const InputMessage* next;
         if (batch.samples.empty()) {
-            if (!mBatches.empty()) {
-                mBatches.erase(mBatches.begin() + i);
-            } else {
-                ALOGW("Attempted to erase from empty batch vector in consumeBatch");
-            }
+            mBatches.erase(mBatches.begin() + i);
             next = nullptr;
         } else {
             next = &batch.samples[0];
@@ -830,14 +822,6 @@ void InputConsumer::popConsumeTime(uint32_t seq) {
 }
 
 status_t InputConsumer::sendUnchainedFinishedSignal(uint32_t seq, bool handled) {
-    auto it = mConsumeTimes.find(seq);
-    if (it == mConsumeTimes.end()) {
-        // Consume time will be missing if either 'finishInputEvent' is called twice,
-        // or if it was called for the wrong (synthetic?) input event.
-        ALOGW("Could not find consume time for seq=%" PRIu32
-        " - likely due to double finishInputEvent call", seq);
-        return OK;
-    }
     InputMessage msg;
     msg.header.type = InputMessage::Type::FINISHED;
     msg.header.seq = seq;
@@ -848,12 +832,11 @@ status_t InputConsumer::sendUnchainedFinishedSignal(uint32_t seq, bool handled) 
         // Remove the consume time if the socket write succeeded. We will not need to ack this
         // message anymore. If the socket write did not succeed, we will try again and will still
         // need consume time.
-        mConsumeTimes.erase(it);
+        popConsumeTime(seq);
 
         // Trace the event processing timeline - event was just finished
         ATRACE_ASYNC_END(mProcessingTraceTag.c_str(), /*cookie=*/seq);
     }
-
     return result;
 }
 
