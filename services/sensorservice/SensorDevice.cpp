@@ -173,9 +173,32 @@ void SensorDevice::reconnect() {
     }
 
     if (mHalWrapper->connect(this)) {
-        initializeSensorList();
+        // CHRE-backed sensors (e.g. proximity-gated tap/long-press gestures) may still be
+        // initializing right after an AoC/CHRE restart. Retry briefly before treating a
+        // mismatched sensor list as fatal.
+        constexpr int kMaxReconnectListRetries = 10;
+        constexpr auto kReconnectListRetryDelay = std::chrono::milliseconds(500);
+        bool handlesChanged = true;
+        for (int attempt = 0; attempt <= kMaxReconnectListRetries; ++attempt) {
+            if (attempt > 0) {
+                ALOGW("Sensor list not yet matching after HAL reconnect (attempt %d/%d); "
+                      "retrying...",
+                      attempt, kMaxReconnectListRetries);
+                std::this_thread::sleep_for(kReconnectListRetryDelay);
+                mActivationCount.clear();
+                mSensorList.clear();
+                if (sensorservice_flags::dynamic_sensor_hal_reconnect_handling()) {
+                    mConnectedDynamicSensors.clear();
+                }
+            }
+            initializeSensorList();
+            handlesChanged = sensorHandlesChanged(previousSensorList, mSensorList);
+            if (!handlesChanged) {
+                break;
+            }
+        }
 
-        if (sensorHandlesChanged(previousSensorList, mSensorList)) {
+        if (handlesChanged) {
             LOG_ALWAYS_FATAL("Sensor handles changed, cannot re-enable sensors.");
         } else {
             reactivateSensors(previousActivations);
