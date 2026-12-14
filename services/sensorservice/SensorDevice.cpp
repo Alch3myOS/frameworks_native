@@ -199,7 +199,22 @@ void SensorDevice::reconnect() {
         }
 
         if (handlesChanged) {
-            LOG_ALWAYS_FATAL("Sensor handles changed, cannot re-enable sensors.");
+            ALOGE("Sensor handles changed after HAL reconnect; avoiding fatal abort and "
+                  "reactivating matching sensors only.");
+            DefaultKeyedVector<int, Info> matchingActivations;
+            for (const sensor_t& newSensor : mSensorList) {
+                for (const sensor_t& prevSensor : previousSensorList) {
+                    if (prevSensor.handle == newSensor.handle &&
+                        sensorIsEquivalent(prevSensor, newSensor)) {
+                        ssize_t idx = previousActivations.indexOfKey(newSensor.handle);
+                        if (idx >= 0) {
+                            matchingActivations.add(newSensor.handle, previousActivations[idx]);
+                        }
+                        break;
+                    }
+                }
+            }
+            reactivateSensors(matchingActivations);
         } else {
             reactivateSensors(previousActivations);
         }
